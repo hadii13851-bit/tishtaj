@@ -1,0 +1,1 @@
+window.TishtajConfig={url:'',key:''}
