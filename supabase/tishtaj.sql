@@ -2,6 +2,7 @@ begin;
 create schema tishtaj_private;
 revoke all on schema tishtaj_private from public,anon,authenticated;
 create table tishtaj_private.managers(uid uuid primary key references auth.users on delete cascade);
+alter table tishtaj_private.managers enable row level security;
 -- After verifying an Auth user, grant access from SQL Editor only:
 -- insert into tishtaj_private.managers values ('VERIFIED-AUTH-UUID');
 create function public.tj_manager() returns boolean language sql stable security definer set search_path='' as $$
@@ -43,7 +44,7 @@ create trigger tj_cancel before update on public.tj_orders for each row execute 
 create function public.tj_checkout(ticket uuid,buyer text,mobile text,destination text,basket jsonb,fee int) returns uuid language plpgsql security definer set search_path='' as $$
 declare r record; p public.tj_products; lines jsonb:='[]'; amount bigint:=fee;
 begin
- if ticket is null or length(trim(buyer)) not between 3 and 80 or mobile !~ '^09[0-9]{9}$' or length(trim(destination)) not between 10 and 500 or basket is null or jsonb_array_length(basket) not between 1 and 8 then raise exception 'invalid'; end if;
+ if ticket is null or buyer is null or mobile is null or destination is null or fee is null or length(trim(buyer)) not between 3 and 80 or mobile !~ '^09[0-9]{9}$' or length(trim(destination)) not between 10 and 500 or basket is null or jsonb_array_length(basket) not between 1 and 8 then raise exception 'invalid'; end if;
  perform pg_advisory_xact_lock(hashtext(ticket::text));
  if exists(select from public.tj_orders where code=ticket and phone=mobile) then return ticket; end if;
  perform 1 from public.tj_settings where accepting and shipping=fee for share;
