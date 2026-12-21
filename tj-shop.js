@@ -28,7 +28,7 @@ async function api(path,data,method=data?'POST':'GET',auth=false){
  const headers={apikey:key,'Content-Type':'application/json'}
  if(auth)headers.Authorization='Bearer '+token
  if(method==='PATCH')headers.Prefer='return=representation'
- const res=await fetch(url+(path.startsWith('auth/')?'/':'/rest/v1/')+path,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(15000)})
+ const res=await fetch(url+(path.startsWith('auth/')?'/':'/rest/v1/')+path,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(15000)}).catch(()=>{throw Error('ارتباط با سرور برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.')})
  if(!res.ok)throw Error(path.startsWith('auth/')?'ورود انجام نشد. ایمیل، رمز و تأیید حساب را بررسی کنید.':path==='rpc/tj_checkout'?'ثبت تأیید نشد. قیمت، موجودی یا شرایط فروش ممکن است تغییر کرده باشد. ابتدا کد را پیگیری کنید.':'درخواست انجام نشد. اتصال و دسترسی حساب را بررسی کنید.')
  if(res.status===204)return
  const result=await res.json()
@@ -36,14 +36,13 @@ async function api(path,data,method=data?'POST':'GET',auth=false){
  return result
 }
 async function catalog(sample){
- live=false
  if(!url||!key)return sample
  const [rows,[cfg]]=await Promise.all([api('tj_products?order=id'),api('tj_settings')])
  if(!cfg||rows.length!==sample.products.length)throw Error(msg)
  settings=cfg;live=true
  return {...sample,accepting:cfg.accepting,settings:{...sample.settings,shipping_fee:cfg.shipping},products:sample.products.map((p,i)=>({...p,price:rows[i].price,discount_price:null,stock:rows[i].stock}))}
 }
-const mobile=x=>x.value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
+const mobile=x=>x.value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))
 function track(){
  const b=show('پیگیری سفارش')
  if(!key)return b.append(msg)
@@ -121,8 +120,8 @@ async function dashboard(products=false){
 }
 function links(){
  const nav=el('nav');nav.className='tjbar'
- nav.append(button('پیگیری سفارش',track),button('ورود مدیر',login),el('small',!live?'پیش‌نمایش • قیمت‌ها نمونه‌اند':settings.accepting?'پرداخت پس از هماهنگی':'پذیرش سفارش بسته است'))
+ nav.append(button('پیگیری سفارش',track),el('small',!live?'پیش‌نمایش • قیمت‌ها نمونه‌اند':settings.accepting?'پرداخت پس از هماهنگی':'پذیرش سفارش بسته است'))
  return nav
 }
-return {catalog,links,checkout,track}
+return {catalog,links,checkout,track,login}
 })()
