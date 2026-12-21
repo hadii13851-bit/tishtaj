@@ -23,13 +23,36 @@ function field(parent,name,type='text',value=''){
  const label=el('label',name),input=el(type==='textarea'?'textarea':'input')
  input.type=type;input.value=value; label.append(input);parent.append(label);return input
 }
-async function api(path,data,method=data?'POST':'GET',auth=false,signal=AbortSignal.timeout(15000)){
+async function api(path,data,method=data?'POST':'GET',auth=false,signal){
  if(!url||!key)throw Error(msg)
  const headers={apikey:key,'Content-Type':'application/json'}
  if(auth)headers.Authorization='Bearer '+token
  if(method==='PATCH')headers.Prefer='return=representation'
- const res=await fetch(url+(path.startsWith('auth/')?'/':'/rest/v1/')+path,{method,headers,body:JSON.stringify(data),cache:'no-store',signal}).catch(()=>{throw Error('ارتباط با سرور برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.')})
- if(!res.ok)throw Error(path.startsWith('auth/')?'ورود انجام نشد. ایمیل، رمز و تأیید حساب را بررسی کنید.':path==='rpc/tj_checkout'?'ثبت تأیید نشد. قیمت، موجودی یا شرایط فروش ممکن است تغییر کرده باشد. ابتدا کد را پیگیری کنید.':'درخواست انجام نشد. اتصال و دسترسی حساب را بررسی کنید.')
+ const controller=signal?null:new AbortController()
+ const timer=controller?setTimeout(()=>controller.abort(),15000):null
+ let res
+ try{
+  res=await fetch(url+(path.startsWith('auth/')?'/':'/rest/v1/')+path,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:signal||controller.signal})
+ }catch{
+  throw Error('ارتباط با سرور برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.')
+ }finally{
+  clearTimeout(timer)
+ }
+ if(!res.ok){
+  if(auth&&res.status===401){
+   token=''
+   throw Error('نشست مدیریت پایان یافته است. پنل را ببندید و دوباره وارد شوید.')
+  }
+  if(path==='auth/v1/token?grant_type=password'){
+   const error=await res.json().catch(()=>({}))
+   const code=error.error_code||error.code
+   if(code==='invalid_credentials')throw Error('ایمیل یا رمز عبور درست نیست.')
+   if(code==='email_not_confirmed')throw Error('ایمیل حساب هنوز تأیید نشده است.')
+   if(res.status===429)throw Error('تعداد تلاش‌ها زیاد شده است. کمی صبر کنید و دوباره تلاش کنید.')
+   throw Error('سرور ورود را کامل نکرد. لطفاً دوباره تلاش کنید.')
+  }
+  throw Error(path==='rpc/tj_checkout'?'ثبت تأیید نشد. قیمت، موجودی یا شرایط فروش ممکن است تغییر کرده باشد. ابتدا کد را پیگیری کنید.':'درخواست انجام نشد. اتصال و دسترسی حساب را بررسی کنید.')
+ }
  if(res.status===204)return
  const result=await res.json()
  if(method==='PATCH'&&!result.length)throw Error('تغییر ذخیره نشد. فهرست را تازه کنید.')
@@ -82,7 +105,10 @@ function checkout(items,fee,getTicket,clear){
  }))
 }
 async function login(){
- if(token)return dashboard()
+ if(token){
+  try{await dashboard();return}
+  catch{token=''}
+ }
  const b=show('ورود مدیر')
  if(!key)return b.append(msg)
  const form=el('form'), result=el('p'), submit=el('button','ورود')
@@ -101,19 +127,26 @@ async function login(){
   try{
    const session=await api('auth/v1/token?grant_type=password',{email:email.value.trim(),password:password.value})
    password.value=''
+   if(!session?.access_token)throw Error('سرور ورود را کامل نکرد. لطفاً دوباره تلاش کنید.')
+   if(!box.open||!box.contains(form))return
    token=session.access_token
    if(!await api('rpc/tj_manager',{},'POST',true))throw Error('این حساب دسترسی مدیریت ندارد.')
+   if(!box.open||!box.contains(form)){token='';return}
    page=0
    await dashboard()
   }catch(error){
-   if(box.contains(form)){token='';result.textContent=error.message}
-   else box.append(el('p',error.message))
+   token=''
+   if(box.contains(form))result.textContent=error.message
   }finally{submit.disabled=false}
  }
 }
 const get=path=>api(path,undefined,'GET',true)
 const save=async(path,data)=>{await api(path,data,'PATCH',true);alert('ذخیره شد')}
 async function dashboard(products=false){
+ const currentView=box.firstChild
+ const wasOpen=box.open
+ const orders=products?null:await get('tj_orders?order=created_at.desc&limit=21&offset='+page*20)
+ if(!token||box.firstChild!==currentView||(wasOpen&&!box.open))return
  const b=show('مدیریت تیشتاج')
  b.append(button('سفارش‌ها',()=>{page=0;return dashboard()}),button('قیمت و موجودی',()=>dashboard(true)),button('خروج',()=>{api('auth/v1/logout?scope=local',{},'POST',true).catch(()=>{});token='';box.close();box.replaceChildren()}))
  if(products){
@@ -127,7 +160,7 @@ async function dashboard(products=false){
  card.append(button('ذخیره محصول',async()=>{await save('tj_products?id=eq.'+p.id+'&stock=eq.'+p.stock+'&price=eq.'+p.price,{price:price.valueAsNumber,stock:stock.valueAsNumber});await dashboard(true)}))
  }return
  }
- const rows=await get('tj_orders?order=created_at.desc&limit=21&offset='+page*20)
+ const rows=orders
  if(!rows.length)b.append(el('p','هنوز سفارشی ثبت نشده است.'))
  for(const r of rows.slice(0,20)){
  const c=el('article'),status=el('select');b.append(c)
