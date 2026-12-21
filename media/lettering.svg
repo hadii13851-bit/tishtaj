@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="188 1162 498 397" role="img" aria-label="تیشتاج TISHTAJ">
+<defs>
+ <linearGradient id="foil" x2=".12" y2="1">
+  <stop stop-color="#ffefb9"/><stop offset=".31" stop-color="#e6ae61"/><stop offset=".55" stop-color="#ffe8a9"/><stop offset=".84" stop-color="#eabe79"/><stop offset="1" stop-color="#c79451"/>
+ </linearGradient>
+ <mask id="ink" maskUnits="userSpaceOnUse" x="188" y="1162" width="498" height="340">
+  <g stroke="white" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path class="stroke" pathLength="1" stroke-width="58" d="M635 1237 Q618 1301 583 1289 Q513 1352 395 1320 Q352 1376 344 1336 L357 1226"/>
+    <path class="stroke second" pathLength="1" stroke-width="58" d="M225 1294 Q246 1262 285 1284 Q217 1333 233 1396 Q268 1462 357 1365"/>
+  </g>
+ </mask>
+ <style>
+ .stroke{animation:write 1.65s cubic-bezier(.35,.05,.32,1) both;stroke-dasharray:1 1}
+ .second{animation-duration:.91s;animation-delay:1.18s}
+ .dots{animation:appear .5s ease-out 1.63s both}
+ .latin{stroke-dasharray:1 1;animation:write 1s ease-out 1.25s both}
+ @keyframes write{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ @keyframes appear{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+ @media(prefers-reduced-motion:reduce){.stroke,.dots,.latin{animation:none}}
+ </style>
+</defs>
+<g fill="url(#foil)">
+ <g mask="url(#ink)">
+ <path d="M634 1250 Q638 1246 635 1264 C630 1296 622 1318 595 1303 C552 1356 469 1362 401 1339 C387 1352 376 1373 352 1366 C316 1357 339 1278 344 1252 L362 1226 Q358 1265 351 1308 C347 1351 371 1343 395 1306 C465 1330 557 1318 595 1262 Q604 1306 634 1250Z"/>
+ <path d="M230 1294 C240 1268 261 1255 294 1271 Q310 1278 287 1301 C237 1345 221 1398 266 1408 Q307 1421 349 1362 Q316 1446 260 1437 C184 1426 225 1335 278 1290 Q258 1280 230 1294Z"/>
+ </g>
+ <g class="dots">
+  <path d="M599 1206l16-21 16 13 14-18 19 16-16 22-17-14-14 18Z"/>
+  <path d="M484 1206l17-21 19 16-17 22Z M465 1246l17-22 17 14 15-18 19 16-17 22-17-14-14 18Z"/>
+  <path d="M386 1283l15-19 17 14-15 19Z M420 1277l15-19 17 14-15 19Z"/>
+  <path d="M546 1383l17-21 17 13 14-18 19 16-17 22-17-14-14 18Z M270 1356l17-22 20 16-17 22Z"/>
+ </g>
+</g>
+<g transform="translate(233 1481)" fill="none" stroke="#f1ce91" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+ <path class="latin" pathLength="1" d="M0 2H40 M20 2V50 M12 50H28 M66 2H82 M74 2V50 M66 50H82 M140 10C135 -5 108 -2 109 12 C110 27 144 23 141 40 C138 56 110 54 108 40 M168 2V50 M168 25H203 M203 2V50 M230 2H270 M250 2V50 M242 50H258 M288 50L308 2L329 50 M295 34H322 M360 2H382 M373 2V38 Q373 61 351 48"/>
+</g></svg>
