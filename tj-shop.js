@@ -25,20 +25,39 @@ function field(parent,name,type='text',value=''){
 }
 async function api(path,data,method=data?'POST':'GET',signal){
  if(!url||!key)throw Error(msg)
- const headers={apikey:key,'Content-Type':'application/json'}
- const controller=signal?null:new AbortController()
- const timer=controller?setTimeout(()=>controller.abort(),15000):null
- let res
- try{
-  res=await fetch(url+'/rest/v1/'+path,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:signal||controller.signal})
- }catch{
-  throw Error('ارتباط با سرور برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.')
- }finally{
-  clearTimeout(timer)
+ const read=method==='GET'
+ const headers=read?{apikey:key}:{apikey:key,'Content-Type':'application/json'}
+ const uncertain='نتیجهٔ ثبت سفارش مشخص نیست. پیش از ثبت مجدد، با کد پیگیری و موبایل وضعیت را بررسی کنید.'
+ for(let attempt=0;attempt<(read?2:1);attempt++){
+  const controller=new AbortController()
+  const abort=()=>controller.abort()
+  signal?.addEventListener('abort',abort,{once:true})
+  const timer=setTimeout(abort,read?9000:15000)
+  let status=0
+  try{
+   if(signal?.aborted)throw Error()
+   const res=await fetch(url+'/rest/v1/'+path,{method,headers,body:JSON.stringify(data),cache:'no-store',signal:controller.signal})
+   status=res.status
+   if(!res.ok)throw Error()
+   return await res.json()
+  }catch{
+   const temporary=!status||status===408||status>=500||status===200
+   if(!read||attempt||!temporary||signal?.aborted){
+    const message=path==='rpc/tj_checkout'?
+     (temporary?uncertain:'ثبت تأیید نشد. قیمت، موجودی یا شرایط فروش ممکن است تغییر کرده باشد. ابتدا کد را پیگیری کنید.'):
+     !navigator.onLine?'اینترنت قطع است. اتصال را بررسی کنید.':
+     !status?'ارتباط با سرور فروشگاه برقرار نشد. دوباره تلاش کنید یا شبکه را تغییر دهید.':
+     status===429?'تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.':
+     temporary?'سرور فروشگاه پاسخ معتبر نداد. کمی بعد دوباره تلاش کنید.':
+     'سرور درخواست را نپذیرفت. با پشتیبانی فروشگاه تماس بگیرید.'
+    throw Object.assign(Error(message),{shopMessage:message})
+   }
+  }finally{
+   clearTimeout(timer)
+   signal?.removeEventListener('abort',abort)
+  }
+  await new Promise(resolve=>setTimeout(resolve,400+Math.random()*300))
  }
- if(!res.ok)throw Error(path==='rpc/tj_checkout'?'ثبت تأیید نشد. قیمت، موجودی یا شرایط فروش ممکن است تغییر کرده باشد. ابتدا کد را پیگیری کنید.':'درخواست انجام نشد. اتصال و دسترسی حساب را بررسی کنید.')
-
- return res.json()
 }
 const productId=id=>Number(id.slice(-12))
 async function listCatalog(table, columns, signal) {

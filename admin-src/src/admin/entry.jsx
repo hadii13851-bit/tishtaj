@@ -7,12 +7,20 @@ import {appPath,config} from '../lib/config.js';
 import Dashboard from './Dashboard.jsx';
 import './panel.css';
 
+async function bounded(task, ms) {
+  let timer;
+  try {
+    return await Promise.race([task, new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('پاسخ به‌موقع نرسید. اتصال را بررسی و صفحه را تازه‌سازی کنید.')),ms);
+    })]);
+  } finally {clearTimeout(timer);}
+}
 function Login() {
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   async function submit(event) {
     event.preventDefault();if(busy)return;
     const data=new FormData(event.currentTarget);setError('');setBusy(true);
-    try{await login(data.get('email'),data.get('password'));}catch(e){setError(e.message);}finally{setBusy(false);}
+    try{await bounded(login(data.get('email'),data.get('password')),16000);}catch(e){setError(e.message);}finally{setBusy(false);}
   }
   return <main className="auth-page"><section className="auth-card"><img className="brand-mark" alt="" src={appPath('admin/mark.svg')}/>
     <h1>ورود مدیر فروشگاه</h1><p>برای مدیریت محصولات با حساب فروشگاه وارد شوید.</p>
@@ -31,17 +39,24 @@ function AdminGate() {
     let alive=true,sequence=0;
     async function check(session){
       const step=++sequence;
-      try{const role=await membership(session);if(alive && step===sequence){setState(role);setFailure('');}}
+      try{const role=await bounded(membership(session),40000);if(alive && step===sequence){setState(role);setFailure('');}}
       catch(e){if(alive && step===sequence){setFailure(e.message);setState('error');}}
     }
-    const client=getClient();
+    let client;
+    try {client=getClient();} catch {
+      setFailure('دسترسی به محل ذخیرهٔ نشست مرورگر ممکن نشد. تنظیمات مرورگر را بررسی کنید.');
+      setState('error');return;
+    }
+    const startup=setTimeout(()=>{
+      if(alive && !sequence){setFailure('بررسی نشست طول کشید. دوباره تلاش کنید.');setState('error');}
+    },16000);
     // Return synchronously from the SDK callback before using the SDK again.
     let timer;
     const {data}=client.auth.onAuthStateChange((_event,session)=>{
       clearTimeout(timer);
       timer=setTimeout(()=>{if(alive)void check(session);},0);
     });
-    return ()=>{alive=false;clearTimeout(timer);data.subscription.unsubscribe();};
+    return ()=>{alive=false;clearTimeout(startup);clearTimeout(timer);data.subscription.unsubscribe();};
   },[attempt]);
   async function leave(){try{await logout();setState('guest');}catch(e){setFailure(e.message);}}
   if(state==='guest')return <Routes><Route path="/admin/login" element={<Login/>}/><Route path="*" element={<Navigate to="/admin/login" replace/>}/></Routes>;
