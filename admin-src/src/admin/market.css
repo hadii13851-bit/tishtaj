@@ -1,0 +1,7 @@
+.market{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;align-items:start}
+.market section{min-width:0;border:1px solid #dedacc;border-radius:20px;padding:16px}
+.market h2{font-size:18px;margin:0 0 16px}.market label,.market form{display:grid;gap:8px;min-width:0}.market label,.market p{margin:8px 0;font-size:14px}
+.market input,.market select{min-width:0;width:100%;font:inherit;background:#fcfaf5;color:#103e36;padding:10px;border:1px solid #dedacc;border-radius:10px}
+.market svg{width:100%;background:#faf9f5;border-radius:12px;margin:12px 0}
+.market a{text-decoration:underline}.market small{line-height:1.9}.market .quote{background:#e5f4ec;padding:12px;border-radius:12px;color:#073831}
+.rateList{max-height:240px;overflow:auto}.rateList div{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;border-bottom:1px solid #dedacc;padding:10px 0;font-size:14px}

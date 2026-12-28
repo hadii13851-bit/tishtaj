@@ -1,3 +1,4 @@
+import Market from './Market.jsx';import {TrendingUp} from 'lucide-react';
 import {appPath} from '../lib/config.js';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {NavLink,useLocation,Navigate} from 'react-router-dom';
@@ -11,7 +12,7 @@ import ContentEditor from './ContentEditor.jsx';
 import Settings from './Settings.jsx';
 import QrPanel from './QrPanel.jsx';
 const tabs=[
-  ['','نمای کلی',LayoutDashboard],['orders','سفارش‌ها',ClipboardList],['products','محصولات',Package],['categories','دسته‌ها',Layers],
+  ['','نمای کلی',LayoutDashboard],['market','رصد بازار و مدیریت سود',TrendingUp],['orders','سفارش‌ها',ClipboardList],['products','محصولات',Package],['categories','دسته‌ها',Layers],
   ['settings','تنظیمات فروشگاه',SettingsIcon],['qr','کد QR',QrCode],
 ];
 function Summary({data}) {
@@ -77,6 +78,7 @@ export default function Dashboard({onLogout,authError}) {
       {data&&['products','categories'].includes(section)&&<Records key={section} table={section} data={data} working={busy}
         onEdit={record=>{setNotice('');setEditor({table:section,record});}} onRemove={remove}
         onToggle={row=>act(()=>availability(row),'موجودی به‌روزرسانی شد.')}/>}
+      {data&&section==='market'&&<Market data={data} onSaved={saved}/>}
       {data&&section==='orders'&&<Orders refresh={data} onChange={saved}/>}
       {data&&section==='settings'&&<Settings key={data.settings.revision} record={data.settings} onSaved={saved}/>}
       {data&&section==='qr'&&<QrPanel settings={data.settings}/>}
