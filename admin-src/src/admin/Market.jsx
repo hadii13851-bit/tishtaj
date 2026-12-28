@@ -3,7 +3,7 @@ import {getClient} from '../services/client'
 import {notifyMenuUpdate} from '../services/menuUpdates'
 import './market.css'
 const names=['هزینه دستی هر بسته','زعفران قائنات','زعفران قائن','زعفران خراسان','گناباد • خرید از کشاورز','مشهد • مقیاس نامشخص']
-const n=x=>Number(x).toLocaleString('fa-IR',{maximumFractionDigits:2})
+const n=x=>Number(x).toLocaleString('fa-IR',{maximumFractionDigits:3})
 const day=x=>new Date(x).toLocaleDateString('fa-IR',{timeZone:'Asia/Tehran'})
 const range=x=>Array.isArray(x)?x:[x,x]
 function Chart({rows,grade}){
@@ -22,7 +22,7 @@ function Pricing({product:p,rule:r,history,onSaved}){
  const [fields,F]=useState({grams:r?.grams??'',cost:r?.cost??'',packaging:r?.packaging??'',markup:r?.markup??''})
  const row=history.filter(h=>h.src===src).at(-1),q=row?.prices?.[grade]
  const base=src?(range(q)[1]*fields.grams/(src===4?4.608:1000)):+fields.cost
- const total=base+Number(fields.packaging),price=Math.round(total*(1+fields.markup/100))
+ const total=base+Number(fields.packaging),profit=total*fields.markup/100,price=Math.round(total+profit)
  const input=(key,label)=><label>{label}<input required type="number" step="any" min={key==='grams'?0.001:key==='cost'?1:0} max={key==='markup'?1000:key==='grams'?100000:999999999} value={fields[key]} onChange={e=>F({...fields,[key]:e.target.value})}/></label>
  async function save(stop){
  if(busy)return;B(true);E('')
@@ -40,7 +40,7 @@ function Pricing({product:p,rule:r,history,onSaved}){
  {src?<><label>نوع زعفران<select required value={grade} onChange={e=>G(e.target.value)}><option value="">انتخاب نرخ</option>{Object.keys(row?.prices||{}).map(v=><option key={v}>{v}</option>)}</select></label>
  {input('grams','وزن خالص بسته (گرم)')}<small>{src===4?'سقف نرخ هر مثقال با وزن ۴٫۶۰۸ گرم استفاده می‌شود.':'نرخ عمده برای هر کیلوگرم است.'} پس از ذخیره، نرخ‌های جدید خودکار اعمال می‌شوند.</small></>:input('cost','هزینه کالا در این بسته (تومان)')}
  {input('packaging','هزینه بسته‌بندی (تومان)')}{input('markup','درصد سود روی مجموع هزینه‌ها')}
- {base>0&&fields.markup!==''&&fields.packaging!==''&&<p className="quote">سود {n(price-total)} تومان<br/>قیمت فروش {n(price)} تومان</p>}
+ {base>0&&fields.markup!==''&&fields.packaging!==''&&<p className="quote">هزینه کالا {n(base)} تومان<br/>با بسته‌بندی {n(total)} تومان<br/>سود پیش از گرد کردن {n(profit)} تومان<br/>قیمت فروش {n(price)} تومان<br/>سود پس از گرد کردن {n(price-total)} تومان</p>}
  {p.discount_price!=null&&<p>ابتدا قیمت ویژه را از ویرایش محصول بردارید.</p>}
  {error&&<p role="alert" className="form-error">{error}</p>}
  <button className="primary" disabled={busy||p.discount_price!=null||!!src&&!q}>ذخیره و اعمال فوری</button>

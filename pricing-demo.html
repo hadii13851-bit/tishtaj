@@ -1,0 +1,32 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>تیشتاج | آزمایش قیمت زعفران</title>
+<style>
+@font-face{font-family:t;src:url(fonts/menu-sans.woff2)}*{box-sizing:border-box}body{margin:auto;max-width:740px;padding:18px;background:#f6f2e9;color:#103f36;font:16px/1.8 t,sans-serif}h1{font-size:23px;margin:6px 0}h2{font-size:18px;margin:0}section,header{background:white;border-radius:20px;padding:16px;margin:12px 0}header{background:#063b32;color:white;display:flex;align-items:center;gap:14px}img{width:26%;aspect-ratio:1;object-fit:cover;border-radius:14px}strong{font-size:22px;color:#ffe1a0;display:block}small{display:block;font-size:13px}form{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:14px;min-width:0}input,select,button{font:inherit;color:inherit;background:#f9f8f3;padding:10px;border:1px solid #cdc9bc;border-radius:10px;width:100%;margin-top:4px}select,button,form label:last-child{grid-column:1/-1}button{cursor:pointer;background:#e4f0e9}p{display:flex;justify-content:space-between;margin:6px 0;border-bottom:1px solid #eee;padding:5px 0;gap:6px;flex-wrap:wrap}b{direction:ltr}article{padding:10px;border-radius:10px;font-size:14px}article.current{background:#def0e7}article b{display:block;font-size:18px}#err{color:#912f16}
+</style>
+<small>تیشتاج　/　نسخهٔ آزمایشی • اعداد نمونه‌اند</small><h1>قیمت‌گذاری زعفران دسته</h1>
+<header><img src="media/saffron.webp" alt=""><div>زعفران دستهٔ سرایان · <span id="weight"></span><strong id="price" aria-live="polite"></strong><small>پیش‌نمایش قیمت مشتری</small></div></header>
+<section><form id="calc">
+<label>هر مثقال (تومان)<input inputmode="decimal" value="900000"></label>
+<label>وزن بسته (گرم)<input inputmode="decimal" value="1"></label>
+<label>بسته‌بندی (تومان)<input inputmode="decimal" value="40000"></label>
+<label>درصد سود<input inputmode="decimal" value="5"></label>
+<label>روش محاسبه<select><option>سود روی مجموع هزینه‌ها (روش پنل)</option><option>سود فقط روی زعفران</option><option>حاشیه سود از قیمت فروش</option></select></label>
+</form><small id="err"></small><small>هر مثقال ۴٫۶۰۸ گرم است. تغییرات این صفحه در فروشگاه ذخیره نمی‌شوند.</small></section>
+<section><h2>ریز محاسبه به تومان</h2><div id="rows"></div></section>
+<section><h2>مقایسه قیمت فروش</h2><div id="compare"></div><button id="reset">بازگشت به مثال اولیه</button></section>
+<script>
+const $=id=>document.getElementById(id),f=$('calc'),fmt=x=>x.toLocaleString('fa-IR',{maximumFractionDigits:3})
+function update(){
+const [rate,g,pack,p]=Array.from(f.querySelectorAll('input'),i=>{
+const s=i.value.trim().replace(/[۰-۹٠-٩]/g,c=>c.charCodeAt(0)%16).replace(/[٬,]/g,'').replace('٫','.')
+return /^\d+(\.\d+)?$/.test(s)?Number(s):NaN})
+const k=f.querySelector('select').selectedIndex
+for(const id of ['weight','rows','compare','price','err'])$(id).replaceChildren()
+if(!(rate>0&&g>0&&pack>=0&&p>=0&&p<=1000&&[rate,g,pack].every(x=>x<=1e9))||k===2&&p>=100){$('err').textContent='عددها را بررسی کنید. حاشیه سود باید کمتر از ۱۰۰ درصد باشد.';return}
+const base=rate*g/4.608,total=base+pack,profits=[total*p/100,base*p/100,p<100?total*p/(100-p):null],sale=Math.round(total+profits[k])
+$('weight').textContent=fmt(g)+' گرم';$('price').textContent=fmt(sale)+' تومان'
+function line(parent,tag,name,val,active){const a=document.createElement(tag),b=document.createElement('b');a.textContent=name;b.textContent=fmt(val);a.append(b);if(active)a.className='current';$(parent).append(a)}
+for(const [name,v] of [['هر گرم',rate/4.608],['زعفران بسته',base],['بسته‌بندی',pack],['مجموع هزینه',total],['سود پیش از گرد کردن',profits[k]],['قیمت نهایی',sale],['سود پس از گرد کردن',sale-total]])line('rows','p',name,v)
+profits.forEach((v,i)=>{if(v!==null)line('compare','article',f.querySelector('select').options[i].text,Math.round(total+v),i===k)})
+}
+f.oninput=update;f.onsubmit=e=>e.preventDefault();$('reset').onclick=()=>{f.reset();update()};update()
+</script></html>
