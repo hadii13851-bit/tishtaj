@@ -70,6 +70,7 @@ async function listCatalog(table, columns, signal) {
  }
 }
 function imageUrl(path) {
+ if (/^media\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/.test(path)) return './' + path;
  if (/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(path)) return path;
  if (!/^(products|cafe)\/[0-9a-f-]{36}\.webp$/.test(path)) return '';
  return url + '/storage/v1/object/public/tishtaj-images/' + path;
