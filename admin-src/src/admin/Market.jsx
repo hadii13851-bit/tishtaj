@@ -46,7 +46,22 @@ function Pricing({product:p,rule:r,history,onSaved}){
  <button className="primary" disabled={busy||p.discount_price!=null||!!src&&!q}>ذخیره و اعمال فوری</button>
  {r&&<button type="button" className="secondary" disabled={busy} onClick={()=>save(true)}>لغو قیمت‌گذاری</button>}</form>
 }
+function RetailBenchmark({product,rows}){
+ const r=rows?.find(x=>Number(x.product)===Number(product?.id))
+ if(rows===null)return <p>در حال دریافت مقایسه خرده‌فروشی…</p>
+ if(rows==='error')return <p className="form-error">دریافت مقایسه خرده‌فروشی ممکن نشد. تازه‌سازی کنید.</p>
+ if(!r)return <p>هنوز برای این بسته حداقل دو قیمت خرده‌فروشی هم‌وزن و هم‌درجه ثبت نشده است. نرخ عمده جایگزین این مقایسه نیست.</p>
+ const stale=r.quotes.some(q=>Date.now()-new Date(q.observed_at).getTime()>48*3600*1000)
+ return <><p><b>{r.target_title} • {r.target_pack}</b></p>
+ <p>تاریخ ثبت {day(r.published_at)} • {n(r.quote_count)} برند مستقل • {r.grade}</p>
+ <div className="quote">میانه قیمت خرده‌فروشی {n(r.benchmark_toman)} تومان<br/>اختلاف قیمت‌گذاری نسبت به میانه {n(r.adjustment_pct)}٪<br/>قیمت ثبت‌شده فروش {n(r.price_toman)} تومان<br/>قیمت فعلی فروشگاه {n(r.current_price)} تومان</div>
+ {(!r.matches_current||stale)&&<p className="form-error">{!r.matches_current?'قیمت یا بسته فعلی با آخرین مقایسه یکسان نیست. ':''}{stale?'نرخ‌ها بیش از ۴۸ ساعت عمر دارند؛ برای تغییر قیمت باید نرخ تازه ثبت شود.':''}</p>}
+ <div className="rateList">{r.quotes.map(q=><div key={q.url}><span><a href={q.url} target="_blank" rel="noreferrer">{q.brand}</a> • {n(q.weight_g)} گرم</span><b>{n(q.price_toman)} تومان</b><small>{day(q.observed_at)}</small></div>)}</div>
+ <small>این مبنا قیمت فروش بسته مشابه به مصرف‌کننده است، نه هزینه عمده یا سود خالص. به‌روزرسانی فقط با نرخ‌های تازه و قابل‌مقایسه ثبت می‌شود.</small></>
+}
 export default function Market({data,onSaved}){
+ const [retail,setRetail]=useState(null)
+ useEffect(()=>{let active=true;setRetail(null);getClient().rpc('tj_retail_panel').then(({data,error})=>{if(active)setRetail(error?'error':data)}).catch(()=>{if(active)setRetail('error')});return()=>{active=false}},[data])
  const [info,I]=useState(),[src,S]=useState(1),[grade,G]=useState(''),[id,P]=useState(data.products[0]?.id)
  useEffect(()=>{let active=true;I(null);getClient().rpc('tj_market_panel').then(({data,error})=>{if(active)I(error?'error':data)}).catch(()=>{if(active)I('error')});return()=>{active=false}},[data])
  if(!info||info==='error')return <p>{info?'دریافت نرخ‌ها ممکن نشد. تازه‌سازی کنید.':'در حال دریافت نرخ‌ها…'}</p>
@@ -59,6 +74,6 @@ export default function Market({data,onSaved}){
  {last&&<p>تاریخ منبع {last.published?(src>3?day(last.published):last.published):'نامعلوم'} · <a href={last.link} target="_blank" rel="noreferrer">مشاهده منبع</a></p>}
  {!last?.prices?.[key]&&<p>در آخرین دریافت نرخ موجود نیست.</p>}
  <Chart rows={rows} grade={key}/></section>
- <section><h2>مدیریت سود</h2>{p&&<><label>محصول و وزن<select value={p.id} onChange={e=>P(+e.target.value)}>{data.products.map(x=><option key={x.id} value={x.id}>{x.name} • {x.pack}</option>)}</select></label>
- <Pricing key={p.id} product={p} history={info.history} rule={info.rules.find(x=>x.product===p.id)} onSaved={onSaved}/></>}</section></div>
+ <section><h2>مدیریت سود (هزینه و نرخ عمده)</h2>{p&&<><label>محصول و وزن<select value={p.id} onChange={e=>P(+e.target.value)}>{data.products.map(x=><option key={x.id} value={x.id}>{x.name} • {x.pack}</option>)}</select></label>
+ <Pricing key={p.id} product={p} history={info.history} rule={info.rules.find(x=>x.product===p.id)} onSaved={onSaved}/></>}</section><section><h2>مقایسه قیمت خرده‌فروشی</h2>{p&&<><label>محصول و وزن<select value={p.id} onChange={e=>P(+e.target.value)}>{data.products.map(x=><option key={x.id} value={x.id}>{x.name} • {x.pack}</option>)}</select></label><RetailBenchmark product={p} rows={retail}/></>}</section></div>
 }
