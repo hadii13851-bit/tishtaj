@@ -47,7 +47,7 @@ function Pricing({product:p,rule:r,history,onSaved}){
  {r&&<button type="button" className="secondary" disabled={busy} onClick={()=>save(true)}>لغو قیمت‌گذاری</button>}</form>
 }
 function RetailBenchmark({product,rows}){
- const r=rows?.find(x=>Number(x.product)===Number(product?.id))
+ const r=Array.isArray(rows)?rows.find(x=>Number(x.product)===Number(product?.id)):null
  if(rows===null)return <p>در حال دریافت مقایسه خرده‌فروشی…</p>
  if(rows==='error')return <p className="form-error">دریافت مقایسه خرده‌فروشی ممکن نشد. تازه‌سازی کنید.</p>
  if(!r)return <p>هنوز برای این بسته حداقل دو قیمت خرده‌فروشی هم‌وزن و هم‌درجه ثبت نشده است. نرخ عمده جایگزین این مقایسه نیست.</p>
