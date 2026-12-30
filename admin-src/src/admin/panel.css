@@ -9,3 +9,5 @@
 .image-field img.editor-photo{width:min(100%,240px);height:auto;aspect-ratio:4 / 3;object-fit:contain;background:var(--paper);border:1px solid var(--line)}.image-field [role="status"]{font-size:.87rem;color:var(--muted)}.image-field [role="status"]:empty,.image-field .actions:empty{display:none}
 
 .admin-layout select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23072a25' stroke-width='2' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;padding-inline-end:38px}
+.record-filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:7px 0;font-size:.87rem}
+.record-filter select{font:inherit;max-width:100%;padding:8px 10px;border:1px solid #d8cebd;border-radius:10px;background:#fffdf8;color:inherit}

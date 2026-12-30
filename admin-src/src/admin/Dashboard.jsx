@@ -17,24 +17,36 @@ const tabs=[
 ];
 function Summary({data}) {
   const {products,categories}=data;
-  const stats=[['کل محصولات',products.length],['موجود',products.filter(p=>p.is_available && p.stock>0).length],
-    ['ناموجود',products.filter(p=>!p.is_available || p.stock===0).length],['محصول فعال',products.filter(p=>p.is_active).length],
+  const activeCategories=new Set(categories.filter(c=>c.is_active).map(c=>c.id));
+  const visible=products.filter(p=>p.is_active&&activeCategories.has(p.category_id));
+  const available=visible.filter(p=>p.is_available&&p.stock>0);
+  const stats=[['کل بسته‌ها',products.length],['قابل فروش',available.length],
+    ['ناموجود (در فروشگاه)',visible.length-available.length],['قابل نمایش',visible.length],
     ['دسته‌ها',categories.length],['پیشنهاد ویژه',products.filter(p=>p.is_featured).length]];
   return <dl className="stats">{stats.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{number(value)}</dd></div>)}</dl>;
 }
 function Records({table,data,onEdit,onRemove,onToggle,working}) {
-  const [query,setQuery]=useState('');const product=table==='products';const name=product?'محصول':'دسته';
+  const [query,setQuery]=useState('');const [filter,setFilter]=useState('all');const product=table==='products';const name=product?'محصول':'دسته';
   const categories=new Map(data.categories.map(c=>[c.id,c.name]));
-  const rows=data[table].filter(r=>normalizeSearch(r.name).includes(normalizeSearch(query)));
+  const categoryState=new Map(data.categories.map(c=>[c.id,c.is_active]));
+  const sellable=row=>product&&row.is_active&&categoryState.get(row.category_id)&&row.is_available&&row.stock>0;
+  const visible=row=>row.is_active&&(!product||categoryState.get(row.category_id));
+  const rows=data[table].filter(row=>{
+    const haystack=normalizeSearch([row.name,row.pack,product?categories.get(row.category_id):''].filter(Boolean).join(' '));
+    return normalizeSearch(query).split(/\s+/).every(word=>haystack.includes(word)) &&
+      (filter==='all'||filter==='available'&&sellable(row)||filter==='out'&&visible(row)&&!sellable(row)||filter==='hidden'&&!visible(row));
+  });
   return <><div className="records-tools"><label className="search-field"><input type="search" aria-label={'جست‌وجوی '+name} placeholder={'جست‌وجوی '+name} value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    {product&&<label className="record-filter">وضعیت<select aria-label="فیلتر وضعیت محصول" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">همه</option><option value="available">قابل فروش</option><option value="out">ناموجود (نمایش داده می‌شود)</option><option value="hidden">مخفی</option></select></label>}
     <button className="primary" disabled={working || (product && !data.categories.length)} onClick={()=>onEdit(null)}><Plus size={17}/>افزودن {name}</button></div>
     {product&&!data.categories.length&&<p className="warn">ابتدا از بخش دسته‌ها یک دسته بسازید.</p>}
     {!rows.length&&<p className="empty-state">موردی برای نمایش وجود ندارد.</p>}
     <ul className="record-list">{rows.map(row=><li key={row.id}>
       <div className="record-info"><strong>{row.name}{row.pack ? ' · '+row.pack+' · موجودی '+number(row.stock) : ''}</strong><small>{product?categories.get(row.category_id)+' • '+number(row.discount_price??row.price)+' تومان':'ترتیب '+number(row.sort_order)}
         {!row.is_active?' • غیرفعال':''}{row.is_featured?' • پیشنهاد ویژه':''}</small></div>
-      <div className="record-controls">{product&&<button className={'availability '+(row.is_available?'in-stock':'out-stock')} disabled={working}
-        aria-label={'تغییر موجودی '+row.name} aria-pressed={row.is_available} onClick={()=>onToggle(row)}>{row.is_available?'موجود':'ناموجود'}</button>}
+      <div className="record-controls">{product&&<button className={'availability '+(sellable(row)?'in-stock':'out-stock')} disabled={working}
+        aria-label={'تغییر موجودی '+row.name+' '+row.pack} aria-pressed={Boolean(sellable(row))} onClick={()=>row.stock<=0||!visible(row)?onEdit(row):onToggle(row)}
+        title={row.stock<=0?'تعداد را در ویرایش محصول تنظیم کنید':!visible(row)?'محصول یا دسته پنهان است':'تغییر وضعیت عرضه'}>{!visible(row)?'مخفی':sellable(row)?'موجود':'ناموجود'}</button>}
         <button className="edit-action" aria-label={'ویرایش '+row.name} disabled={working} onClick={()=>onEdit(row)}><Pencil size={17}/></button>
         <button className="edit-action delete" aria-label={'حذف '+row.name} disabled={working} onClick={()=>onRemove(row)}><Trash2 size={17}/></button></div></li>)}</ul></>;
 }

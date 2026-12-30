@@ -6,7 +6,7 @@ import {Field,Toggle,EditorDialog,SaveBar} from './FormParts.jsx';
 export default function ContentEditor({table,record,categories,onClose,onSaved}) {
   const [draftId]=useState(()=>record?.id||crypto.randomUUID());
   const product=table==='products';
-  const [values,setValues]=useState(record||{name:'',description:'',sort_order:'0',is_active:true,is_available:true,is_featured:false,category_id:categories[0]?.id||'',price:'',discount_price:'',pack:'',stock:0});
+  const [values,setValues]=useState(record||{name:'',description:'',sort_order:'0',is_active:true,is_available:false,is_featured:false,category_id:categories[0]?.id||'',price:'',discount_price:'',pack:'',stock:0});
   const [preparing,setPreparing]=useState(false);
   const [image,setImage]=useState(undefined),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const bind=name=>({value:values[name],onChange:value=>setValues(prev=>({...prev,[name]:value}))});
@@ -31,7 +31,7 @@ export default function ContentEditor({table,record,categories,onClose,onSaved})
         <option value="" disabled>انتخاب دسته</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}{!c.is_active?' (غیرفعال)':''}</option>)}</select></label>
         <div className="field-pair"><Field label="قیمت (تومان)" {...bind('price')} inputMode="numeric" required/><Field label="قیمت ویژه (اختیاری)" {...bind('discount_price')} inputMode="numeric"/></div>
         <div className="field-pair"><Field label="وزن بسته (مثلاً ۱ گرم)" {...bind('pack')} maxLength={50} required/><Field label="موجودی (تعداد بسته)" {...bind('stock')} inputMode="numeric" required/></div>
-        <small>برای هر وزن، یک محصول با همان نام و دسته و وزن متفاوت اضافه کنید.</small>
+        <small>برای هر وزن، یک محصول با همان نام و دسته و وزن متفاوت اضافه کنید. محصول بدون موجودی را فعال ولی ناموجود بگذارید تا در فروشگاه دیده شود. برای فروش، تعداد بسته و گزینهٔ موجود را تنظیم کنید.</small>
         <ImageField label="عکس محصول" path={record?.image_path} change={image} onChange={setImage} onPreparing={setPreparing}/></>}
       <Field label="ترتیب نمایش" {...bind('sort_order')} inputMode="numeric" required/>
       <Toggle label="نمایش در فهرست عمومی" {...toggle('is_active')}/>

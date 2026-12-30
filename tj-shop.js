@@ -97,39 +97,117 @@ async function catalog(template, signal) {
  };
 }
 function lastOrder(){try{return localStorage.getItem('tjLast')||''}catch{return ''}}
-const mobile=x=>x.value.trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+const digits=value=>String(value).trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+const mobile=x=>digits(x.value).replace(/[\s-]/g,'')
+const ticketPattern=/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+const mobilePattern=/^09[0-9]{9}$/
+function line(label,value){
+ const row=el('div');row.className='checkout-total-row';
+ row.append(el('span',label),el('strong',value));return row
+}
+function totalPanel(subtotal,shipping){
+ const panel=el('div');panel.className='checkout-totals';
+ panel.append(line('جمع کالاها',money(subtotal)),line('هزینهٔ ارسال',shipping==null?'پس از هماهنگی':money(shipping)));
+ if(shipping!=null)panel.append(line('جمع نهایی',money(subtotal+shipping)));
+ else panel.append(el('small','جمع نهایی پس از تعیین هزینهٔ ارسال مشخص می‌شود.'));
+ return panel
+}
+function setBusy(busy){
+ box.dataset.busy=busy?'true':'';
+ const close=box.firstElementChild;if(close)close.disabled=busy
+}
+box.addEventListener('cancel',event=>{if(box.dataset.busy==='true')event.preventDefault()})
+
 function track(){
  const b=show('پیگیری سفارش')
  if(!key)return b.append(msg)
- const code=field(b,'کد پیگیری','text',lastOrder()),phone=field(b,'موبایل خریدار','tel'),out=el('p')
- b.append(button('بررسی وضعیت',async()=>{
- out.textContent=''
- if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(code.value.trim()))throw Error('کد پیگیری معتبر نیست.')
- const r=await api('rpc/tj_track',{ticket:code.value.trim(),mobile:mobile(phone)})
- out.textContent=r?[r.status,money(r.total)+(r.shipping===null?' (بدون هزینهٔ ارسال)':''),r.postal&&'کد مرسوله '+r.postal].filter(Boolean).join(' • '):'سفارشی با این مشخصات پیدا نشد.'
- }),out)
+ setBusy(false)
+ const note=el('p','کد پیگیری و شماره موبایلی را بنویسید که هنگام سفارش وارد کرده‌اید.')
+ const form=el('form')
+ const code=field(form,'کد پیگیری','text',lastOrder()),phone=field(form,'موبایل خریدار','tel')
+ code.dir='ltr';code.required=true;code.maxLength=36;code.autocomplete='off';phone.dir='ltr';phone.required=true;phone.maxLength=14;phone.autocomplete='tel'
+ const out=el('div');out.setAttribute('role','status');out.setAttribute('aria-live','polite')
+ const submit=el('button','بررسی وضعیت');submit.type='submit'
+ form.append(submit)
+ const statuses=['جدید','تأیید شده','در حال آماده‌سازی','ارسال شده','تحویل شده']
+ form.onsubmit=async event=>{
+  event.preventDefault();if(submit.disabled)return
+  out.replaceChildren()
+  const ticket=digits(code.value).toLowerCase(),number=mobile(phone)
+  if(!ticketPattern.test(ticket)||!mobilePattern.test(number)){out.append(el('p','کد پیگیری معتبر و موبایل ۱۱ رقمی را بررسی کنید.'));return}
+  submit.disabled=true;submit.textContent='در حال بررسی…'
+  try{
+   const r=await api('rpc/tj_track',{ticket,mobile:number})
+   if(!r){out.append(el('p','سفارشی با این مشخصات پیدا نشد.'));return}
+   out.append(el('h3','وضعیت: '+r.status))
+   const shipping=r.shipping===null?null:Number(r.shipping),total=Number(r.total)
+   if(Number.isFinite(total)&&(shipping===null||Number.isFinite(shipping)))out.append(totalPanel(shipping===null?total:total-shipping,shipping))
+   const idx=statuses.indexOf(r.status)
+   if(idx>=0){const steps=el('ol');steps.className='tracking-steps';statuses.forEach((status,i)=>{
+    const step=el('li',status);if(i<idx)step.className='done';if(i===idx)step.setAttribute('aria-current','step');steps.append(step)
+   });out.append(steps)}
+   if(r.postal)out.append(el('p','کد مرسوله: '+r.postal))
+  }catch(e){out.append(el('p',e.message))}
+  finally{submit.disabled=false;submit.textContent='بررسی وضعیت'}
+ }
+ b.append(note,form,out)
 }
 function checkout(items,fee,getTicket,clear){
  const b=show('ثبت سفارش')
+ setBusy(false)
  if(!live||!settings.accepting)return b.append(live?'پذیرش سفارش فعلاً بسته است.':msg)
- if(items.length>40)return b.append('در هر سفارش حداکثر ۴۰ نوع بسته قابل ثبت است.');
- const total=items.reduce((sum,item)=>sum+item.price*item.qty,fee??0);
- const quote=fee===null?'جمع کالاها '+money(total)+' • هزینهٔ ارسال پس از هماهنگی':'جمع با ارسال '+money(total);
- b.append(el('p',quote+' • پرداخت پس از هماهنگی با فروشنده'))
- const name=field(b,'نام و نام خانوادگی'),phone=field(b,'شماره موبایل','tel'),address=field(b,'استان، شهر، نشانی کامل و کد پستی','textarea')
+ if(!items.length||items.length>40)return b.append('سبد خرید باید بین ۱ تا ۴۰ نوع بسته داشته باشد.')
+ const subtotal=items.reduce((sum,item)=>sum+item.price*item.qty,0)
+ const summary=el('div');summary.className='checkout-review'
+ summary.append(el('h3','خلاصه سبد خرید'))
+ for(const item of items){
+  const row=el('div');row.className='checkout-line';
+  const description=el('span',item.name+' · '+item.pack+' × '+Number(item.qty).toLocaleString('fa-IR'))
+  row.append(description,el('strong',money(item.price*item.qty)));summary.append(row)
+ }
+ summary.append(totalPanel(subtotal,fee))
+ const payment=el('p','ثبت این سفارش پرداخت آنلاین نیست. پس از ثبت، پرداخت با فروشنده هماهنگ می‌شود.')
+ payment.className='checkout-payment'
+ b.append(summary,payment)
+ const form=el('form');const fieldset=el('fieldset');fieldset.className='checkout-fields';form.append(fieldset)
+ const name=field(fieldset,'نام و نام خانوادگی'),phone=field(fieldset,'شماره موبایل','tel')
+ const location=el('div');location.className='checkout-location'
+ const province=field(location,'استان'),city=field(location,'شهر');fieldset.append(location)
+ const address=field(fieldset,'نشانی دقیق (خیابان، کوچه، پلاک و واحد)','textarea')
+ const postal=field(fieldset,'کد پستی ۱۰ رقمی','text')
+ for(const input of [name,phone,province,city,address,postal])input.required=true
+ name.maxLength=80;name.minLength=3;name.autocomplete='name';phone.dir='ltr';phone.maxLength=14;phone.autocomplete='tel'
+ province.maxLength=60;province.autocomplete='address-level1';city.maxLength=80;city.autocomplete='address-level2';
+ address.minLength=10;address.maxLength=320;address.autocomplete='street-address';address.rows=3
+ postal.dir='ltr';postal.inputMode='numeric';postal.maxLength=10;postal.autocomplete='postal-code'
+ const error=el('p');error.className='checkout-error';error.setAttribute('role','alert')
+ const submit=el('button','ثبت نهایی سفارش');submit.type='submit';submit.className='checkout-submit'
+ form.append(error,submit);b.append(form)
  const basket=items.map(x=>({id:productId(x.id),price:x.price,qty:x.qty}))
- b.append(button('ثبت نهایی سفارش',async()=>{
- const buyer=name.value.trim(),destination=address.value.trim(),number=mobile(phone)
- if(buyer.length<3||buyer.length>80||destination.length<10||destination.length>500||!/^09[0-9]{9}$/.test(number))throw Error('نام، موبایل ۱۱ رقمی و نشانی کامل را وارد کنید.')
- const ticket=getTicket()
- try{localStorage.setItem('tjLast',ticket)}catch{}
- await api('rpc/tj_checkout',{buyer,destination,mobile:number,ticket,basket,fee})
- clear()
- const done=show('سفارش ثبت شد')
- done.append(el('p','کد پیگیری را نگه دارید. پرداخت هنوز انجام نشده است.'))
- field(done,'کد پیگیری','text',ticket).readOnly=true
- done.append(button('کپی کد',()=>navigator.clipboard.writeText(ticket)),button('پیگیری سفارش',track))
- }))
+ form.onsubmit=async event=>{
+  event.preventDefault();if(submit.disabled)return
+  error.textContent=''
+  const buyer=name.value.trim(),number=mobile(phone),zip=digits(postal.value),street=address.value.trim(),region=province.value.trim(),town=city.value.trim();
+  const destination='استان '+region+'، شهر '+town+'، '+street+'، کد پستی '+zip
+  if(buyer.length<3||buyer.length>80||!mobilePattern.test(number)||region.length<2||town.length<2||street.length<10||!/^\d{10}$/.test(zip)||destination.length>500){
+   error.textContent='نام، موبایل ۱۱ رقمی، استان، شهر، نشانی کامل و کد پستی ۱۰ رقمی را بررسی کنید.';return
+  }
+  submit.disabled=true;fieldset.disabled=true;setBusy(true);submit.textContent='در حال ثبت سفارش…'
+  const ticket=getTicket()
+  try{localStorage.setItem('tjLast',ticket)}catch{}
+  try{
+   await api('rpc/tj_checkout',{buyer,destination,mobile:number,ticket,basket,fee})
+   clear();setBusy(false)
+   const done=show('سفارش ثبت شد')
+   done.append(el('p','کد پیگیری را نگه دارید. پرداخت هنوز انجام نشده است.'))
+   const code=field(done,'کد پیگیری','text',ticket);code.readOnly=true;code.dir='ltr'
+   done.append(button('کپی کد',async()=>{if(navigator.clipboard)await navigator.clipboard.writeText(ticket);else{code.select();throw Error('کد را از قسمت بالا کپی کنید.')}}),button('پیگیری سفارش',track))
+  }catch(e){
+   error.textContent=e.message+' کد پیگیری این درخواست: '+ticket
+  }finally{
+   setBusy(false);fieldset.disabled=false;submit.disabled=false;submit.textContent='ثبت نهایی سفارش'
+  }
+ }
 }
 function links(){
  const nav=el('nav');nav.className='tjbar'

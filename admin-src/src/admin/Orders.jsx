@@ -59,24 +59,27 @@ function Order({order, onChange}) {
 export default function Orders({refresh,onChange}) {
   const [rows,setRows]=useState(null);
   const [page,setPage]=useState(0);
+  const [filter,setFilter]=useState('');
   const [error,setError]=useState(false);
   useEffect(()=>{
     let active=true;
-    getClient().from('tj_orders').select('*').order('created_at',{ascending:false}).order('code')
-      .range(page*pageSize,page*pageSize+pageSize).then(({data,error})=>{
+    setRows(null);setError(false);
+    let request=getClient().from('tj_orders').select('*').order('created_at',{ascending:false}).order('code');
+    if(filter)request=request.eq('status',filter);
+    request.range(page*pageSize,page*pageSize+pageSize).then(({data,error})=>{
         if(active){setRows(data);setError(Boolean(error));}
       });
     return ()=>{active=false;};
-  },[refresh,page]);
-  if(error) return <p role="alert">دریافت سفارش‌ها انجام نشد. اتصال را بررسی کنید.</p>;
-  if(!rows) return <p>در حال دریافت سفارش‌ها…</p>;
+  },[refresh,page,filter]);
   return <section>
     <p>پرداخت را با خریدار هماهنگ کنید.</p>
-    {!rows.length && <p>هنوز سفارشی ثبت نشده است.</p>}
+    <label className="record-filter">وضعیت سفارش<select aria-label="فیلتر وضعیت سفارش" value={filter} onChange={event=>{setFilter(event.target.value);setPage(0);}}><option value="">همه سفارش‌ها</option>{statuses.map(status=><option key={status}>{status}</option>)}</select></label>
+    {error?<p role="alert">دریافت سفارش‌ها انجام نشد. اتصال را بررسی کنید.</p>:!rows?<p role="status">در حال دریافت سفارش‌ها…</p>:<>
+    {!rows.length && <p>{filter?'سفارشی با این وضعیت یافت نشد.':'هنوز سفارشی ثبت نشده است.'}</p>}
     {rows.slice(0,pageSize).map(row=><Order key={[row.code,row.status,row.postal,row.shipping].join('|')} order={row} onChange={onChange}/>)}
     <div className="actions">
       {page>0 && <button className="secondary" onClick={()=>setPage(page-1)}>صفحهٔ قبل</button>}
       {rows.length>pageSize && <button className="secondary" onClick={()=>setPage(page+1)}>صفحهٔ بعد</button>}
-    </div>
+    </div></>}
   </section>;
 }

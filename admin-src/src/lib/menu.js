@@ -2,7 +2,7 @@ const persianNumbers = new Intl.NumberFormat('fa-IR');
 export function number(value) { return persianNumbers.format(value); }
 
 export function normalizeSearch(value = '') {
-  return String(value).normalize('NFKC').toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+  return String(value).normalize('NFKC').toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
     .replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[\s\u200c\u200d]+/g, ' ').trim();
 }
 
