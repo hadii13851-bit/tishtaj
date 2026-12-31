@@ -403,3 +403,24 @@ footer{background:#efede7;color:#343d34}
   .hero:has(.hero-inner:not(:has(.custom-cover)))::after{bottom:-27%;left:-9%;opacity:.45}
   .hero-inner:not(:has(.custom-cover)) .hero-copy::after{margin-top:16px;width:34px}
 }
+
+/* Wide screens: editorial right-to-left split to show merchandise above the fold. */
+@media(min-width:731px){
+ .hero-inner:not(:has(.custom-cover)){max-width:1130px;padding-block:48px}
+ .hero-inner:not(:has(.custom-cover)) .hero-copy{
+   display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);
+   grid-template-areas:"blessing brand" "heading brand" "description brand" "actions brand";
+   justify-items:start;align-items:center;gap:0 9%;text-align:start;
+   max-width:none;width:100%;position:relative;
+ }
+ .hero-inner:not(:has(.custom-cover)) .hero-copy .invocation{grid-area:blessing;margin-bottom:18px}
+ .hero-inner:not(:has(.custom-cover)) .hero-script{grid-area:brand;justify-self:center;width:clamp(170px,22vw,260px);padding:24px;margin:0;border:1px solid #c9b996;outline:1px solid #dcd1b8;outline-offset:8px}
+ .hero-inner:not(:has(.custom-cover)) .hero-copy h1{grid-area:heading;max-width:24ch;font-size:clamp(1.9rem,3.5vw,3rem)}
+ .hero-inner:not(:has(.custom-cover)) .hero-copy p{grid-area:description;margin-top:12px}
+ .hero-inner:not(:has(.custom-cover)) .hero-actions{grid-area:actions;margin-top:24px}
+ .hero-inner:not(:has(.custom-cover)) .hero-copy::after{content:none}
+ .hero:has(.hero-inner:not(:has(.custom-cover)))::before{top:-100px;right:-100px}
+ .hero:has(.hero-inner:not(:has(.custom-cover)))::after{bottom:-160px;left:-70px}
+ .catalog{padding-top:42px}
+}
+@media(max-width:730px){.hero-inner:not(:has(.custom-cover)){padding-block:18px 25px}.hero-script{width:84px}.hero-inner:not(:has(.custom-cover)) .hero-copy::after{margin-top:12px}}
