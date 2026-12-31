@@ -77,7 +77,7 @@ function imageUrl(path) {
 }
 async function catalog(template, signal) {
  const [rows, categories, [cfg]] = await Promise.all([
-  listCatalog('tj_products', 'id,title,description,category_id,pack,price,discount_price,stock,image_path,sort_order,is_active,is_available,is_featured', signal),
+  listCatalog('tj_products', 'id,title,description,category_id,pack,price,discount_price,stock,quote_available,image_path,sort_order,is_active,is_available,is_featured', signal),
   listCatalog('tj_categories', 'id,name,description,sort_order,is_active', signal),
   api('tj_settings?select=accepting,shipping,name,description,opening_hours,phone,address,instagram_url,map_url,public_menu_url,logo_path,cover_path&id=eq.true', undefined, 'GET', signal)
  ]);
